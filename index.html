@@ -1,1 +1,150 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zeed Brain</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .sub {
+      margin: 0 0 18px;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    .chat {
+      min-height: 280px;
+      max-height: 420px;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 10px;
+      max-width: 85%;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .user {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #334155;
+      color: #f8fafc;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+    }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    button {
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #16a34a;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Zeed Brain</h1>
+    <p class="sub">Sayt interfeysi tayyor — keyingi bosqichda Python serverga ulanadi.</p>
 
+    <div id="chat" class="chat">
+      <div class="msg bot">Salom! Bu Zeed Brain sayt oynasi. Hozircha test rejimida ishlayapti.</div>
+    </div>
+
+    <form id="form">
+      <input id="input" type="text" placeholder="Savol yozing..." required />
+      <button type="submit">Yuborish</button>
+    </form>
+  </div>
+
+  <script>
+    const API_URL = "";
+
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const chat = document.getElementById("chat");
+
+    function addMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+
+      if (!API_URL) {
+        addMessage("Qabul qilindi: " + text + "\n(Hali backend server ulanmagan)", "bot");
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: text })
+        });
+        const data = await res.json();
+        addMessage(data.answer || "Javob kelmadi.", "bot");
+      } catch (err) {
+        addMessage("Serverga ulanib bo'lmadi.", "bot");
+      }
+    });
+  </script>
+</body>
+</html>
