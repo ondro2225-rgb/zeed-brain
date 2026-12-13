@@ -10,18 +10,75 @@ CORS(app)
 UZ_TIMEZONE = timezone(timedelta(hours=5))
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
 
-TEXT_MODEL = "llama-3.3-70b-versatile"
-VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+PREFERRED_TEXT_MODELS = [
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "gemma2-9b-it",
+    "qwen/qwen3-32b",
+    "deepseek-r1-distill-llama-70b",
+]
+
+PREFERRED_VISION_MODELS = [
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "llama-3.2-11b-vision-preview",
+    "llama-3.2-90b-vision-preview",
+]
+
+
+def get_available_groq_models():
+    if not GROQ_API_KEY:
+        return []
+    try:
+        r = requests.get(
+            "https://api.groq.com/openai/v1/models",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            timeout=15,
+        )
+        if r.status_code == 200:
+            data = r.json().get("data") or []
+            return [m.get("id") for m in data if m.get("id")]
+    except Exception:
+        pass
+    return []
+
+
+def pick_models(has_image: bool):
+    available = get_available_groq_models()
+    candidates = []
+
+    if has_image:
+        for m in PREFERRED_VISION_MODELS:
+            if not available or m in available:
+                candidates.append(m)
+        for m in available:
+            if ("vision" in m.lower() or "scout" in m.lower() or "maverick" in m.lower()) and m not in candidates:
+                candidates.append(m)
+        if not candidates:
+            candidates = PREFERRED_VISION_MODELS[:]
+    else:
+        for m in PREFERRED_TEXT_MODELS:
+            if not available or m in available:
+                candidates.append(m)
+        for m in available:
+            if m not in candidates:
+                candidates.append(m)
+        if not candidates:
+            candidates = PREFERRED_TEXT_MODELS[:]
+
+    return candidates
+
 
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({"status": "ok", "message": "Zeed AI ishlayapti"})
 
+
 @app.route("/ask", methods=["POST"])
 def ask():
     data = request.get_json(silent=True) or {}
     question = (data.get("question") or "").strip()
-    image_data = data.get("image")  # data:image/jpeg;base64,...
+    image_data = data.get("image")
     file_text = (data.get("file_text") or "").strip()
     file_name = (data.get("file_name") or "").strip()
     history = data.get("history") or []
@@ -49,66 +106,64 @@ def ask():
 
     messages = [{"role": "system", "content": system_prompt}]
 
-    # Oxirgi 6 ta xabarni kontekst sifatida qo'shamiz
     for item in history[-6:]:
         role = "user" if item.get("role") == "user" else "assistant"
         txt = (item.get("text") or "").strip()
         if txt:
             messages.append({"role": role, "content": txt})
 
-    # Agar matnli fayl yuborilgan bo'lsa
     full_question = question
     if file_text:
         trimmed_file = file_text[:12000]
         header = f"[Biriktirilgan fayl: {file_name}]\n```\n{trimmed_file}\n```\n\n"
         full_question = header + (question or "Ushbu faylni tahlil qilib tushuntirib ber.")
 
-    # Agar rasm (yoki video kadri) bo'lsa Vision model ishlatiladi
     if image_data:
-        model_to_use = VISION_MODEL
-        user_content = [
-            {
-                "type": "text",
-                "text": full_question or "Ushbu rasmni batafsil tahlil qil va nima tasvirlanganini tushuntir."
-            },
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": image_data
+        messages.append({
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": full_question or "Ushbu rasmni batafsil tahlil qil va nima tasvirlanganini tushuntir."
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {"url": image_data}
                 }
-            }
-        ]
-        messages.append({"role": "user", "content": user_content})
+            ]
+        })
     else:
-        model_to_use = TEXT_MODEL
         messages.append({"role": "user", "content": full_question})
 
-    try:
-        response = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "model": model_to_use,
-                "messages": messages,
-                "temperature": 0.7,
-                "max_tokens": 1500
-            },
-            timeout=45
-        )
+    model_candidates = pick_models(bool(image_data))
+    last_error = "AI server xatosi"
 
-        result = response.json()
-        if response.status_code != 200:
-            error_msg = result.get("error", {}).get("message", "AI server xatosi")
-            return jsonify({"answer": f"Xatolik: {error_msg}"}), 500
+    for model_name in model_candidates:
+        try:
+            response = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {GROQ_API_KEY}",
+                    "Content-Type": "application/json"
+                },
+                json={
+                    "model": model_name,
+                    "messages": messages,
+                    "temperature": 0.7,
+                    "max_tokens": 1500
+                },
+                timeout=45
+            )
+            result = response.json()
+            if response.status_code == 200 and result.get("choices"):
+                answer = result["choices"][0]["message"]["content"].strip()
+                return jsonify({"answer": answer})
+            last_error = result.get("error", {}).get("message", f"Xato ({model_name})")
+        except Exception as e:
+            last_error = str(e)
 
-        answer = result["choices"][0]["message"]["content"].strip()
-        return jsonify({"answer": answer})
+    return jsonify({"answer": f"Xatolik: {last_error}"}), 500
 
-    except Exception as e:
-        return jsonify({"answer": f"Ulanishda xatolik yuz berdi: {str(e)}"}), 500
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
