@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zeed Brain</title>
+  <title>Zeed AI</title>
   <style>
     * {
       box-sizing: border-box;
@@ -164,7 +164,7 @@
     <div class="header">
       <div class="title-wrap">
         <span class="dot"></span>
-        <h1>Zeed Brain</h1>
+        <h1>Zeed AI</h1>
       </div>
       <button class="clear-btn" id="clear-btn" type="button">Tozalash</button>
     </div>
@@ -185,7 +185,7 @@
 
   <script>
     const API_URL = "https://zeed-brain-1.onrender.com/ask";
-    const STORAGE_KEY = "zeed_brain_history_v1";
+    const STORAGE_KEY = "zeed_ai_history_v1";
 
     const chatEl = document.getElementById("chat");
     const formEl = document.getElementById("chat-form");
@@ -223,7 +223,7 @@
     function renderInitialMessages() {
       const history = loadHistory();
       if (history.length === 0) {
-        appendMessage("bot", "Salom! Men Zeed Brain. Savolingizni yozing.", false);
+        appendMessage("bot", "Salom! Men Zeed AI. Istalgan savolingizni yozing.", false);
       } else {
         for (const item of history) {
           appendMessage(item.role, item.text, false);
