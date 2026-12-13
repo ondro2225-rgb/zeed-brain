@@ -5,268 +5,1075 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zeed AI</title>
   <style>
+    :root {
+      --bg-main: #0e1117;
+      --bg-sidebar: #161b22;
+      --bg-card: #1c222d;
+      --bg-hover: #252d3b;
+      --border: #2a3241;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --user-bubble: #2563eb;
+      --bot-bubble: #1c222d;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     body {
-      background: #0b0f17;
-      color: #f3f4f6;
+      background: var(--bg-main);
+      color: var(--text-main);
       height: 100vh;
       display: flex;
-      justify-content: center;
-      align-items: center;
+      overflow: hidden;
     }
 
-    .app {
-      width: 100%;
-      max-width: 780px;
-      height: 92vh;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 16px;
+    /* SIDEBAR */
+    .sidebar {
+      width: 275px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
+      transition: transform 0.25s ease, width 0.25s ease;
+      z-index: 30;
+    }
+
+    .sidebar.collapsed {
+      width: 0;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border-right: none;
     }
 
-    .header {
-      padding: 16px 20px;
-      background: #161f30;
-      border-bottom: 1px solid #1f2937;
+    .sidebar-top {
+      padding: 16px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
     }
 
-    .title-wrap {
+    .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #22c55e;
-    }
-
-    .header h1 {
       font-size: 18px;
       font-weight: 700;
+      letter-spacing: -0.3px;
     }
 
-    .clear-btn {
-      background: #1f2937;
-      color: #e5e7eb;
-      border: 1px solid #374151;
-      padding: 7px 12px;
+    .brand-icon {
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .new-chat-btn {
+      margin: 0 12px 12px;
+      padding: 11px 14px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .nav-group {
+      padding: 0 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-item {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .history-label {
+      padding: 14px 16px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      color: #d1d5db;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .chat-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .chat-item.active {
+      background: #232c3d;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .chat-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .del-chat-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      opacity: 0;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .chat-item:hover .del-chat-btn {
+      opacity: 1;
+    }
+
+    .del-chat-btn:hover {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #3b82f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
       font-size: 13px;
     }
 
-    .clear-btn:hover {
-      background: #374151;
-    }
-
-    .chat {
+    /* MAIN AREA */
+    .main {
       flex: 1;
-      padding: 20px;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      height: 100vh;
+      min-width: 0;
     }
 
-    .msg {
-      max-width: 80%;
-      padding: 12px 16px;
-      border-radius: 14px;
-      line-height: 1.5;
+    .topbar {
+      height: 58px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(14, 17, 23, 0.9);
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .clear-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .clear-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-hover);
+    }
+
+    /* CHAT CONTAINER */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .welcome-box {
+      margin-top: 6vh;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .welcome-box h2 {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .welcome-box p {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 24px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: #e5e7eb;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip:hover {
+      background: var(--bg-hover);
+      border-color: #3b82f6;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.bot {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-bubble {
+      padding: 13px 17px;
+      border-radius: 18px;
+      line-height: 1.6;
       font-size: 15px;
       white-space: pre-wrap;
       word-wrap: break-word;
     }
 
-    .msg.user {
-      align-self: flex-end;
-      background: #2563eb;
+    .msg-row.user .msg-bubble {
+      background: var(--user-bubble);
       color: #ffffff;
       border-bottom-right-radius: 4px;
     }
 
-    .msg.bot {
-      align-self: flex-start;
-      background: #1f2937;
-      color: #f3f4f6;
+    .msg-row.bot .msg-bubble {
+      background: var(--bot-bubble);
+      border: 1px solid var(--border);
+      color: var(--text-main);
       border-bottom-left-radius: 4px;
     }
 
-    .msg.error {
-      align-self: flex-start;
-      background: #451a1a;
-      color: #fca5a5;
+    .msg-row.error .msg-bubble {
+      background: #3f1515;
       border: 1px solid #7f1d1d;
+      color: #fca5a5;
     }
 
-    .input-area {
-      padding: 14px 16px;
-      background: #161f30;
-      border-top: 1px solid #1f2937;
+    .msg-attachment {
+      max-width: 260px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .file-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    /* INPUT BOX */
+    .input-wrapper {
+      padding: 12px 16px 20px;
       display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--bg-main);
+    }
+
+    .composer {
+      width: 100%;
+      max-width: 800px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .composer:focus-within {
+      border-color: #3b82f6;
+    }
+
+    .preview-bar {
+      display: none;
+      align-items: center;
       gap: 10px;
+      padding: 6px 8px;
+      background: var(--bg-card);
+      border-radius: 10px;
+      width: fit-content;
+    }
+
+    .preview-bar.active {
+      display: flex;
+    }
+
+    .preview-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .preview-name {
+      font-size: 13px;
+      color: #e5e7eb;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .remove-preview {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 2px 6px;
+    }
+
+    .composer-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .attach-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .attach-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .attach-menu {
+      position: absolute;
+      bottom: 48px;
+      left: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 190px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+
+    .attach-menu.open {
+      display: flex;
+    }
+
+    .attach-option {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: none;
+      border: none;
+      text-align: left;
+    }
+
+    .attach-option:hover {
+      background: var(--bg-hover);
     }
 
     #prompt-input {
       flex: 1;
-      background: #0b0f17;
-      color: #f3f4f6;
-      border: 1px solid #374151;
-      border-radius: 10px;
-      padding: 12px 14px;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
       font-size: 15px;
       outline: none;
-    }
-
-    #prompt-input:focus {
-      border-color: #3b82f6;
+      padding: 8px 4px;
     }
 
     #send-btn {
-      background: #2563eb;
-      color: #ffffff;
+      background: var(--accent);
+      color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 0 20px;
-      font-size: 15px;
+      border-radius: 11px;
+      padding: 9px 16px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     #send-btn:hover {
-      background: #1d4ed8;
+      background: var(--accent-hover);
     }
 
     #send-btn:disabled {
-      opacity: 0.6;
+      opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    .modal h3 {
+      margin-bottom: 12px;
+      font-size: 17px;
+    }
+
+    .modal p {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .modal-close {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      float: right;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 265px;
+      }
+      .sidebar.collapsed {
+        transform: translateX(-100%);
+        width: 265px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <div class="title-wrap">
-        <span class="dot"></span>
-        <h1>Zeed AI</h1>
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-icon">Z</div>
+        <span>Zeed AI</span>
       </div>
-      <button class="clear-btn" id="clear-btn" type="button">Tozalash</button>
+      <button class="icon-btn" id="close-sidebar-btn" title="Yopish">✕</button>
     </div>
 
-    <div class="chat" id="chat"></div>
+    <button class="new-chat-btn" id="new-chat-btn" type="button">
+      <span>✏️</span> Yangi chat
+    </button>
 
-    <form class="input-area" id="chat-form">
-      <input
-        type="text"
-        id="prompt-input"
-        placeholder="Savolingizni yozing..."
-        autocomplete="off"
-        required
-      />
-      <button type="submit" id="send-btn">Yuborish</button>
-    </form>
+    <div class="nav-group">
+      <div class="nav-item" onclick="useQuickPrompt('Menga chiroyli rasm yoki g\'oya yaratishda yordam ber')">
+        <span>🖼️</span> Kutubxona
+      </div>
+      <div class="nav-item" onclick="useQuickPrompt('Bugungi kun uchun reja tuzib ber')">
+        <span>🕒</span> Rejalashtirilgan
+      </div>
+      <div class="nav-item" onclick="openModal('Sozlamalar', 'Model: Llama 3.3 70B (Matn) + Llama 4 Scout Vision (Rasm va Video tahlili). Vaqt mintaqasi: O\'zbekiston (UTC+5).')">
+        <span>⚙️</span> Moslash
+      </div>
+    </div>
+
+    <div class="history-label">Hammasi</div>
+    <div class="chat-list" id="chat-list"></div>
+
+    <div class="sidebar-footer">
+      <div class="avatar">Z</div>
+      <div>
+        <div style="font-weight: 600;">Zeed Foydalanuvchi</div>
+        <div style="font-size: 11.5px; color: var(--text-muted);">Zeed AI Pro</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="toggle-sidebar-btn" title="Menyu">☰</button>
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <span>Zeed AI</span>
+        </div>
+      </div>
+      <button class="clear-btn" id="clear-current-btn" type="button">Chatni tozalash</button>
+    </header>
+
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="chat-container" id="chat-container"></div>
+    </div>
+
+    <div class="input-wrapper">
+      <form class="composer" id="chat-form">
+        <div class="preview-bar" id="preview-bar">
+          <img id="preview-img" class="preview-thumb" style="display:none;" />
+          <span id="preview-icon" style="font-size:22px; display:none;">📄</span>
+          <span id="preview-name" class="preview-name"></span>
+          <button type="button" class="remove-preview" id="remove-preview">✕</button>
+        </div>
+
+        <div class="composer-row">
+          <button type="button" class="attach-btn" id="attach-btn" title="Rasm, video yoki fayl qo'shish">+</button>
+
+          <div class="attach-menu" id="attach-menu">
+            <button type="button" class="attach-option" id="opt-image">🖼️ Rasm yuklash</button>
+            <button type="button" class="attach-option" id="opt-video">🎬 Video yuklash</button>
+            <button type="button" class="attach-option" id="opt-file">📄 Fayl / Kod yuklash</button>
+          </div>
+
+          <input type="file" id="input-image" accept="image/*" hidden />
+          <input type="file" id="input-video" accept="video/*" hidden />
+          <input type="file" id="input-file" accept=".txt,.py,.js,.html,.css,.json,.csv,.md,.xml,.sql" hidden />
+
+          <input
+            type="text"
+            id="prompt-input"
+            placeholder="Savolingizni yozing yoki rasm/video/fayl biriktiring..."
+            autocomplete="off"
+          />
+          <button type="submit" id="send-btn">Yuborish</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- INFO MODAL -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <h3 id="modal-title"></h3>
+      <p id="modal-body"></p>
+      <button class="modal-close" onclick="closeModal()">Yopish</button>
+    </div>
   </div>
 
   <script>
     const API_URL = "https://zeed-brain-1.onrender.com/ask";
-    const STORAGE_KEY = "zeed_ai_history_v1";
+    const SESSIONS_KEY = "zeed_ai_sessions_v2";
 
-    const chatEl = document.getElementById("chat");
+    let sessions = [];
+    let currentSessionId = null;
+
+    let attachedImage = null;   // base64 data URL
+    let attachedFileText = "";  // matnli fayl mazmuni
+    let attachedFileName = "";  // fayl yoki video nomi
+    let attachedType = null;    // 'image' | 'video' | 'file'
+
+    const sidebar = document.getElementById("sidebar");
+    const chatListEl = document.getElementById("chat-list");
+    const chatContainer = document.getElementById("chat-container");
+    const chatScroll = document.getElementById("chat-scroll");
     const formEl = document.getElementById("chat-form");
     const inputEl = document.getElementById("prompt-input");
     const sendBtn = document.getElementById("send-btn");
-    const clearBtn = document.getElementById("clear-btn");
 
-    function loadHistory() {
+    const attachBtn = document.getElementById("attach-btn");
+    const attachMenu = document.getElementById("attach-menu");
+    const previewBar = document.getElementById("preview-bar");
+    const previewImg = document.getElementById("preview-img");
+    const previewIcon = document.getElementById("preview-icon");
+    const previewName = document.getElementById("preview-name");
+
+    function loadSessions() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        sessions = JSON.parse(localStorage.getItem(SESSIONS_KEY)) || [];
       } catch {
-        return [];
+        sessions = [];
       }
-    }
-
-    function saveHistory(history) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-    }
-
-    function appendMessage(role, text, save = true) {
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      chatEl.appendChild(div);
-      chatEl.scrollTop = chatEl.scrollHeight;
-
-      if (save && (role === "user" || role === "bot")) {
-        const history = loadHistory();
-        history.push({ role, text });
-        saveHistory(history);
-      }
-      return div;
-    }
-
-    function renderInitialMessages() {
-      const history = loadHistory();
-      if (history.length === 0) {
-        appendMessage("bot", "Salom! Men Zeed AI. Istalgan savolingizni yozing.", false);
+      if (sessions.length === 0) {
+        createNewSession(false);
       } else {
-        for (const item of history) {
-          appendMessage(item.role, item.text, false);
-        }
+        currentSessionId = sessions[0].id;
       }
     }
 
+    function saveSessions() {
+      localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+    }
+
+    function getCurrentSession() {
+      return sessions.find(s => s.id === currentSessionId) || sessions[0];
+    }
+
+    function createNewSession(render = true) {
+      const id = "chat_" + Date.now();
+      sessions.unshift({
+        id,
+        title: "Yangi suhbat",
+        messages: []
+      });
+      currentSessionId = id;
+      saveSessions();
+      if (render) {
+        renderSidebar();
+        renderMessages();
+      }
+    }
+
+    function deleteSession(id, e) {
+      e.stopPropagation();
+      sessions = sessions.filter(s => s.id !== id);
+      if (sessions.length === 0) {
+        createNewSession(false);
+      } else if (currentSessionId === id) {
+        currentSessionId = sessions[0].id;
+      }
+      saveSessions();
+      renderSidebar();
+      renderMessages();
+    }
+
+    function renderSidebar() {
+      chatListEl.innerHTML = "";
+      for (const s of sessions) {
+        const div = document.createElement("div");
+        div.className = "chat-item" + (s.id === currentSessionId ? " active" : "");
+        div.onclick = () => {
+          currentSessionId = s.id;
+          renderSidebar();
+          renderMessages();
+          if (window.innerWidth <= 768) sidebar.classList.add("collapsed");
+        };
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "chat-item-title";
+        titleSpan.textContent = s.title;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-chat-btn";
+        delBtn.textContent = "✕";
+        delBtn.title = "O'chirish";
+        delBtn.onclick = (e) => deleteSession(s.id, e);
+
+        div.appendChild(titleSpan);
+        div.appendChild(delBtn);
+        chatListEl.appendChild(div);
+      }
+    }
+
+    function renderMessages() {
+      const session = getCurrentSession();
+      chatContainer.innerHTML = "";
+
+      if (session.messages.length === 0) {
+        chatContainer.innerHTML = `
+          <div class="welcome-box">
+            <h2>Salom! Men Zeed AI</h2>
+            <p>Istalgan savolingizni yozing yoki rasm, video va fayl yuboring.</p>
+            <div class="chips">
+              <div class="chip" onclick="useQuickPrompt('Soat nechchi bo\\'ldi?')">🕒 Soat nechchi bo'ldi?</div>
+              <div class="chip" onclick="useQuickPrompt('Python da oddiy kalkulyator kodi yozib ber')">💻 Python kod yozish</div>
+              <div class="chip" onclick="useQuickPrompt('Matematikadan qiziqarli masala ber')">📐 Matematika masalasi</div>
+              <div class="chip" onclick="document.getElementById('input-image').click()">🖼️ Rasm tahlil qilish</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      for (const m of session.messages) {
+        appendMessageDOM(m.role, m.text, m.image, m.fileName);
+      }
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    function appendMessageDOM(role, text, image = null, fileName = "") {
+      const welcome = chatContainer.querySelector(".welcome-box");
+      if (welcome) welcome.remove();
+
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+
+      if (image) {
+        const img = document.createElement("img");
+        img.src = image;
+        img.className = "msg-attachment";
+        bubble.appendChild(img);
+      }
+
+      if (fileName && !image) {
+        const badge = document.createElement("div");
+        badge.className = "file-badge";
+        badge.textContent = "📄 " + fileName;
+        bubble.appendChild(badge);
+      }
+
+      if (text) {
+        const txtDiv = document.createElement("div");
+        txtDiv.textContent = text;
+        bubble.appendChild(txtDiv);
+      }
+
+      row.appendChild(bubble);
+      chatContainer.appendChild(row);
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+      return row;
+    }
+
+    function useQuickPrompt(text) {
+      inputEl.value = text;
+      formEl.dispatchEvent(new Event("submit"));
+    }
+
+    // ATTACHMENT HANDLING
+    attachBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      attachMenu.classList.toggle("open");
+    });
+
+    document.addEventListener("click", () => attachMenu.classList.remove("open"));
+
+    document.getElementById("opt-image").onclick = () => document.getElementById("input-image").click();
+    document.getElementById("opt-video").onclick = () => document.getElementById("input-video").click();
+    document.getElementById("opt-file").onclick = () => document.getElementById("input-file").click();
+
+    function clearAttachment() {
+      attachedImage = null;
+      attachedFileText = "";
+      attachedFileName = "";
+      attachedType = null;
+      previewBar.classList.remove("active");
+      previewImg.style.display = "none";
+      previewIcon.style.display = "none";
+      document.getElementById("input-image").value = "";
+      document.getElementById("input-video").value = "";
+      document.getElementById("input-file").value = "";
+    }
+
+    document.getElementById("remove-preview").onclick = clearAttachment;
+
+    // Image resize & compress before sending
+    document.getElementById("input-image").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxDim = 900;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          attachedImage = canvas.toDataURL("image/jpeg", 0.82);
+          attachedFileName = file.name;
+          attachedType = "image";
+
+          previewImg.src = attachedImage;
+          previewImg.style.display = "block";
+          previewIcon.style.display = "none";
+          previewName.textContent = file.name;
+          previewBar.classList.add("active");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Video frame extraction
+    document.getElementById("input-video").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const video = document.createElement("video");
+      video.src = url;
+      video.muted = true;
+      video.playsInline = true;
+      video.currentTime = 0.5;
+
+      video.onloadeddata = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.min(video.videoWidth || 640, 800);
+        canvas.height = Math.round((video.videoHeight || 360) * (canvas.width / (video.videoWidth || 640)));
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        attachedImage = canvas.toDataURL("image/jpeg", 0.8);
+        attachedFileName = "🎬 Video: " + file.name;
+        attachedType = "video";
+
+        previewImg.src = attachedImage;
+        previewImg.style.display = "block";
+        previewIcon.style.display = "none";
+        previewName.textContent = attachedFileName;
+        previewBar.classList.add("active");
+        URL.revokeObjectURL(url);
+      };
+    });
+
+    // Text / Code file reading
+    document.getElementById("input-file").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        attachedFileText = ev.target.result;
+        attachedFileName = file.name;
+        attachedType = "file";
+
+        previewImg.style.display = "none";
+        previewIcon.style.display = "block";
+        previewName.textContent = file.name;
+        previewBar.classList.add("active");
+      };
+      reader.readAsText(file);
+    });
+
+    // SUBMIT FORM
     formEl.addEventListener("submit", async (e) => {
       e.preventDefault();
       const question = inputEl.value.trim();
-      if (!question) return;
+      if (!question && !attachedImage && !attachedFileText) return;
 
-      appendMessage("user", question, true);
+      const session = getCurrentSession();
+      const displayQuestion = question || (attachedType === "video" ? "Ushbu videoni tahlil qil" : attachedType === "image" ? "Ushbu rasmni tahlil qil" : "Ushbu faylni tahlil qil");
+
+      if (session.messages.length === 0) {
+        session.title = displayQuestion.slice(0, 32);
+        renderSidebar();
+      }
+
+      const userMsg = {
+        role: "user",
+        text: displayQuestion,
+        image: attachedImage,
+        fileName: attachedFileName
+      };
+
+      session.messages.push(userMsg);
+      saveSessions();
+      appendMessageDOM("user", displayQuestion, attachedImage, attachedFileName);
+
+      const payload = {
+        question: attachedType === "video" ? `[Foydalanuvchi video yukladi: ${attachedFileName}. Bu videodan olingan asosiy kadr.] ${displayQuestion}` : displayQuestion,
+        image: attachedImage,
+        file_text: attachedFileText,
+        file_name: attachedFileName,
+        history: session.messages.slice(-7, -1).map(m => ({ role: m.role, text: m.text }))
+      };
+
       inputEl.value = "";
+      clearAttachment();
       inputEl.disabled = true;
       sendBtn.disabled = true;
 
-      const loadingEl = appendMessage("bot", "Javob tayyorlanmoqda...", false);
+      const loadingRow = appendMessageDOM("bot", "Zeed AI o'ylamoqda...");
 
       try {
-        const response = await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ question })
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         });
+        const data = await res.json();
+        loadingRow.remove();
 
-        const data = await response.json();
-        loadingEl.remove();
-
-        if (!response.ok) {
-          appendMessage("error", data.answer || "Xatolik yuz berdi.", false);
+        if (!res.ok) {
+          appendMessageDOM("error", data.answer || "Server xatosi yuz berdi.");
         } else {
-          appendMessage("bot", data.answer, true);
+          session.messages.push({ role: "bot", text: data.answer });
+          saveSessions();
+          appendMessageDOM("bot", data.answer);
         }
-      } catch (err) {
-        loadingEl.remove();
-        appendMessage(
-          "error",
-          "Serverga ulanib bo'lmadi. Render server uyg'onayotgan bo'lishi mumkin (30 soniya kutib qayta yuboring).",
-          false
-        );
+      } catch {
+        loadingRow.remove();
+        appendMessageDOM("error", "Serverga ulanib bo'lmadi. Render server uyg'onayotgan bo'lishi mumkin (30 soniya kutib qayta yuboring).");
       } finally {
         inputEl.disabled = false;
         sendBtn.disabled = false;
@@ -274,13 +1081,32 @@
       }
     });
 
-    clearBtn.addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
-      chatEl.innerHTML = "";
-      appendMessage("bot", "Tarix tozalandi. Yangi savol yozishingiz mumkin.", false);
-    });
+    document.getElementById("new-chat-btn").onclick = () => createNewSession(true);
+    document.getElementById("clear-current-btn").onclick = () => {
+      const s = getCurrentSession();
+      s.messages = [];
+      s.title = "Yangi suhbat";
+      saveSessions();
+      renderSidebar();
+      renderMessages();
+    };
 
-    renderInitialMessages();
+    document.getElementById("toggle-sidebar-btn").onclick = () => sidebar.classList.toggle("collapsed");
+    document.getElementById("close-sidebar-btn").onclick = () => sidebar.classList.add("collapsed");
+
+    function openModal(title, body) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").textContent = body;
+      document.getElementById("modal-backdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    loadSessions();
+    renderSidebar();
+    renderMessages();
   </script>
 </body>
 </html>
