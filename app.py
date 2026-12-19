@@ -9,26 +9,57 @@ CORS(app)
 
 UZ_TIMEZONE = timezone(timedelta(hours=5))
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
 
-# Asosiy va eng barqaror modellar
 TEXT_MODELS = [
-    "llama-3.1-8b-instant",
+    "llama-3.3-70b-versatile",
     "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
+    "llama-3.1-8b-instant",
 ]
 
 VISION_MODELS = [
     "meta-llama/llama-4-scout-17b-16e-instruct",
-    "meta-llama/llama-4-maverick-17b-128e-instruct",
 ]
+
+
+def web_search(query):
+    if not TAVILY_API_KEY or not query:
+        return ""
+    try:
+        res = requests.post(
+            "https://api.tavily.com/search",
+            json={
+                "api_key": TAVILY_API_KEY,
+                "query": query,
+                "search_depth": "basic",
+                "max_results": 4
+            },
+            timeout=10
+        )
+        if res.status_code != 200:
+            return ""
+        data = res.json()
+        results = data.get("results") or []
+        if not results:
+            return ""
+        snippets = []
+        for r in results:
+            title = r.get("title", "")
+            content = r.get("content", "")
+            url = r.get("url", "")
+            snippets.append(f"- {title}: {content} ({url})")
+        return "\n".join(snippets)
+    except Exception:
+        return ""
 
 
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({
         "status": "ok",
-        "service": "Zeed AI Cloud",
-        "message": "Zeed AI bulut serveri ishlayapti"
+        "service": "Zeed AI",
+        "search_enabled": bool(TAVILY_API_KEY),
+        "message": "Zeed AI ishlayapti"
     })
 
 
@@ -42,11 +73,11 @@ def ask():
     history = data.get("history") or []
 
     if not question and not image_data and not file_text:
-        return jsonify({"answer": "Savol yozing yoki rasm/fayl biriktiring."}), 400
+        return jsonify({"answer": "Savol yozing yoki rasm, video yoki fayl biriktiring."}), 400
 
     if not GROQ_API_KEY:
         return jsonify({
-            "answer": "Render -> Environment bo'limida GROQ_API_KEY topilmadi."
+            "answer": "Render -> Environment bo'limida GROQ_API_KEY sozlanmagan."
         }), 500
 
     now = datetime.now(UZ_TIMEZONE)
@@ -55,18 +86,18 @@ def ask():
     current_time_str = f"{now.strftime('%d.%m.%Y')} ({weekday}), soat {now.strftime('%H:%M')}"
 
     system_prompt = (
-        f"Sen Zeed AI bulut yordamchisisan.\n"
+        f"Sen Zeed AI ismli aqlli, aniq va samimiy yordamchisan.\n"
         f"ASOSIY QOIDALAR:\n"
         f"1. Har doim tabiiy, ravon va aniq o'zbek tilida (lotin alifbosida) javob ber.\n"
-        f"2. Kirish so'zlari ('Albatta', 'Mana', 'Sizga yordam berishdan mamnunman') ishlatma — darhol asosiy javobdan boshla.\n"
-        f"3. Ma'lumot to'qima. Ishonching komil bo'lmasa, ochiq ayt. Javohir Sindarov — o'zbekistonlik shaxmatchi.\n"
-        f"4. Qisqa savolga qisqa va aniq, kod yoki tahlil so'ralsa tartibli va tushunarli javob ber.\n"
+        f"2. Kirish va yakuniy shablon gaplarini ('Albatta', 'Mana', 'Yordam berishdan mamnunman', 'Xulosa qilib aytganda') ishlatma — darhol asosiy javobdan boshla.\n"
+        f"3. Agar senga jonli qidiruv natijalari berilgan bo'lsa, javobni birinchi navbatda o'sha natijalarga asoslanib yoz. Fakt, shaxs, sana yoki ma'lumot to'qima. Ishonching komil bo'lmasa, ochiq ayt.\n"
+        f"4. Kod so'ralsa — ishlaydigan, toza va tushunarli kod ber; rasm, video yoki fayl biriktirilsa — ko'rinib turgan/berilgan ma'lumotga tayangan holda aniq javob ber.\n"
         f"5. Hozirgi aniq vaqt (O'zbekiston): {current_time_str}."
     )
 
     messages = [{"role": "system", "content": system_prompt}]
 
-    for item in history[-4:]:
+    for item in history[-6:]:
         role = "user" if item.get("role") == "user" else "assistant"
         txt = (item.get("text") or "").strip()
         if txt:
@@ -75,8 +106,18 @@ def ask():
     full_question = question
     if file_text:
         trimmed_file = file_text[:12000]
-        header = f"[Fayl: {file_name}]\n```\n{trimmed_file}\n```\n\n"
-        full_question = header + (question or "Ushbu faylni tahlil qilib ber.")
+        header = f"[Fayl nomi: {file_name}]\n```\n{trimmed_file}\n```\n\n"
+        full_question = header + (question or "Ushbu fayldagi mazmunni tahlil qilib, asosiy nuqtalarini tushuntir.")
+
+    # Jonli web qidiruv (faqat matnli savollar uchun)
+    if not image_data and question and len(question) >= 3:
+        search_context = web_search(question)
+        if search_context:
+            full_question = (
+                f"Quyidagi jonli internet qidiruv natijalariga asoslanib, savolga aniq javob ber:\n"
+                f"{search_context}\n\n"
+                f"Savol: {full_question}"
+            )
 
     if image_data:
         messages.append({
@@ -84,7 +125,7 @@ def ask():
             "content": [
                 {
                     "type": "text",
-                    "text": (full_question or "Ushbu rasmda nima borligini aniq ayt.") + "\n(Javobni faqat o'zbek tilida yoz)"
+                    "text": (full_question or "Ushbu tasvirda nima ko'rinib turganini aniq va batafsil ayt.") + "\n(Faqat o'zbek tilida, ortiqcha kirishsiz javob ber)"
                 },
                 {
                     "type": "image_url",
@@ -95,7 +136,7 @@ def ask():
     else:
         messages.append({
             "role": "user",
-            "content": f"{full_question}\n(Javobni faqat o'zbek tilida yoz)"
+            "content": f"{full_question}\n(Faqat o'zbek tilida, ortiqcha kirishsiz javob ber)"
         })
 
     models_to_try = VISION_MODELS if image_data else TEXT_MODELS
@@ -112,8 +153,8 @@ def ask():
                 json={
                     "model": model_name,
                     "messages": messages,
-                    "temperature": 0.35,
-                    "max_tokens": 1200
+                    "temperature": 0.25,
+                    "max_tokens": 1500
                 },
                 timeout=45
             )
